@@ -1,0 +1,4 @@
+/**
+* Copyright IBM Corp. 2024, 2025
+*/
+rootProject.name = 'sample-managed-sdk'

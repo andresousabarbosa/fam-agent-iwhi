@@ -1,0 +1,42 @@
+version: '3.8'
+
+# Demo completa: 2 gateways simulados + 2 agentes (um por gateway), todos no mesmo Control Plane.
+#   mock-gateway-kong      -> agent-kong      -> runtime <cliente>-gateway-<linha>-kong
+#   mock-gateway-sensedia  -> agent-sensedia  -> runtime <cliente>-gateway-<linha>-sensedia
+# Uso: docker compose -f docker-compose.demo.yml up -d --build
+# (sem compose: ./run-demo.sh)
+
+services:
+  mock-gateway-kong:
+    build: ./mock-gateway-kong
+    image: mock-gateway-kong
+    container_name: mock-gateway-kong
+    restart: unless-stopped
+
+  mock-gateway-sensedia:
+    build: ./mock-gateway-sensedia
+    image: mock-gateway-sensedia
+    container_name: mock-gateway-sensedia
+    restart: unless-stopped
+
+  agent-kong:
+    build:
+      context: .
+      dockerfile: agent-kong/Dockerfile
+    image: cp-agent-kong
+    container_name: cp-agent-kong
+    env_file: agent-kong/.env
+    depends_on:
+      - mock-gateway-kong
+    restart: unless-stopped
+
+  agent-sensedia:
+    build:
+      context: .
+      dockerfile: agent-sensedia/Dockerfile
+    image: cp-agent-sensedia
+    container_name: cp-agent-sensedia
+    env_file: agent-sensedia/.env
+    depends_on:
+      - mock-gateway-sensedia
+    restart: unless-stopped

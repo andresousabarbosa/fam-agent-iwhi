@@ -1,0 +1,456 @@
+#
+# Copyright IBM Corp. 2024, 2025
+#
+openapi: '3.0.2'
+info:
+  title: API Control Plane Bulk API
+  version: '1.0.0'
+  description: 
+    API Control Plane supports creation, updation and deletion of Bulk APIs and also to fetch bulk job data from the runtime agent
+    to the API Control Plane.
+servers:
+  - url: "{protocol}://{hostname}:{port}"
+    description: This endpoint referes to the port exposed by the Ingress service.
+    variables:
+      protocol:
+        default: https
+        enum:
+          - http
+          - https
+        description: The protocol supported by the server - HTTP or HTTPS. Default is HTTPS.
+      hostname:
+        default: localhost
+        description: The domain name of the server where the API is hosted. The hostname must be resolvable by the DNS lookup.
+      port:
+        default: "443"
+        description: The port number where the REST API is running on the server. The default port for HTTPS is 443 and HTTP is 80 but it can also be any valid port.
+
+paths:
+  /async/api/assetcatalog/v1/runtimes/{runtimeId}/apis/bulk/create:
+    post:
+      description: This Rest call is used for Bulk API Creation.
+      requestBody:
+        description: The list of API documents for Bulk API Creation.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                  $ref: '#/components/schemas/APIDocument'
+              example:
+                - id: ac379195-32cf-5198-8e7b-38fe21120309
+                  name: API Gateway Transaction data service
+                  tags: []
+                  version: v1.0.1
+                  versionSetId: versionSetId
+                  type: SOAP
+                  status: INACTIVE
+                  attributes: {}
+                  policiesCount: 5
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+                - id: ac379195-32cf-5198-8e7b-38fe21120309
+                  name: API data service
+                  tags: []
+                  version: v1.0.1
+                  versionSetId: versionSetId
+                  type: REST
+                  status: ACTIVE
+                  attributes: {}
+                  policiesCount: 5
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+      parameters:
+        - name: runtimeId
+          in: path
+          schema:
+            type: string
+          example: 4d281add-7425-418e-9139-d8564fb48ad5
+          required: true
+      responses:
+        '202':
+          description: This status code indicates the successful creation of Bulk API Create Job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to create bulk job.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+  /async/api/assetcatalog/v1/runtimes/{runtimeId}/apis/bulk/update:
+    post:
+      description: This Rest call is used for Bulk API Update.
+      requestBody:
+        description: The list of API documents for Bulk API Update.
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                  $ref: '#/components/schemas/APIDocument'
+              example:
+                - id: ac379195-32cf-5198-8e7b-38fe21120309
+                  name: API Gateway Transaction data service
+                  tags: []
+                  version: v1.0.1
+                  versionSetId: versionSetId
+                  type: SOAP
+                  status: INACTIVE
+                  attributes: {}
+                  policiesCount: 5
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+                - id: ac379195-32cf-5198-8e7b-38fe21120309
+                  name: API data service
+                  tags: []
+                  version: v1.0.1
+                  versionSetId: versionSetId
+                  type: REST
+                  status: ACTIVE
+                  attributes: {}
+                  policiesCount: 5
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+      parameters:
+        - name: runtimeId
+          in: path
+          schema:
+            type: string
+          example: 4d281add-7425-418e-9139-d8564fb48ad5
+          required: true
+      responses:
+        '202':
+          description: This status code indicates the successful creation of Bulk API Update Job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to create bulk job.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+  /async/api/assetcatalog/v1/runtimes/{runtimeId}/apis/bulk/delete:
+    post:
+      description: This Rest call is used for Bulk API Deletion.
+      requestBody:
+        description: The list of API IDs for Bulk API Deletion.
+        content:
+          application/json:
+            schema:
+             type: array
+             items:
+               type: string
+               format: uuid
+             example:
+                - 123e4567-e89b-12d3-a456-426614174000
+                - 123e4567-e89b-12d3-a456-426614174001
+                - 123e4567-e89b-12d3-a456-426614174002
+      parameters:
+        - name: runtimeId
+          in: path
+          schema:
+            type: string
+          example: 4d281add-7425-418e-9139-d8564fb48ad5
+          required: true
+      responses:
+        '202':
+          description: This status code indicates the successful creation of Bulk API Delete Job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobResponse'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights rights to create bulk job.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+  /api/assetcatalog/v1/jobs:
+    get:
+      description:
+        This REST call is used to retrieve either all jobs or those from a
+        registered runtime.
+      parameters:
+        - name: runtimeId
+          in: query
+          description: This is an optional query parameter. If provided, only the jobs from the specified runtime are retrieved; otherwise, all jobs are retrieved.
+          schema:
+            type: string
+        - name: originalPayload
+          in: query
+          description: By default, originalPayload is set to false. If set to true, the payload of the job will be displayed; otherwise, the job will have a null payload.
+          schema:
+            type: boolean
+          example: 'false'
+      responses:
+        '200':
+          description: This status code indicates the successful retrieval of the Jobs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: 
+                   $ref: '#/components/schemas/Job'
+                example:
+                    - jobId: 1-X6SZABcITyyHlt81kv
+                      docType: job
+                      runtimeId: 22bf8cd5-0fea-410f-aa41-8022c781560c
+                      payload: "[{\"id\":\"ac379195-32cf-5198-8e7b-38fe21120309\",\"name\":\"API Gateway Transaction data service\",\"tags\":[],\"version\":\"v1.0.1\",\"versionSetId\":\"versionSetId\",\"type\":\"SOAP\",\"status\":\"INACTIVE\",\"attributes\":{},\"policiesCount\":5}]"
+                      assetType: API
+                      operation: UPDATE
+                      jobStatus: PENDING
+                      jobItemStatusList: null
+                      createdTime: 0
+                      processStartTime: 0
+                    - jobId: 1-23iue3jncdcjndncskg
+                      docType: job
+                      runtimeId: 22bf8cd5-0fea-410f-aa41-8022c781560c
+                      payload: "[{\"id\":\"ac379195-32cf-5198-8e7b-38fe21120309\",\"name\":\"API Gateway Transaction data service\",\"tags\":[],\"version\":\"v1.0.1\",\"versionSetId\":\"versionSetId\",\"type\":\"SOAP\",\"status\":\"ACTIVE\",\"attributes\":{},\"policiesCount\":5}]"
+                      assetType: API
+                      operation: CREATE
+                      jobStatus: PENDING
+                      jobItemStatusList: null
+                      createdTime: 0
+                      processStartTime: 0
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to retrieve the jobs.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+                
+  /api/assetcatalog/v1/jobs/{jobId}:
+    get:
+      description:
+        This REST call is used to retrieve job with the given jobId.
+      parameters:
+        - name: originalPayload
+          in: query
+          description: By default, originalPayload is set to false. If set to true, the payload of the job will be displayed; otherwise, the job will have a null payload.
+          schema:
+            type: boolean
+          example: 'false'
+        - name: jobId
+          in: path
+          description: ID of the Job
+          schema:
+            type: string
+          required: true
+      responses:
+        '200':
+          description: This status code indicates the successful retrieval of the Job.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+              example:
+                  jobId: 1-X6SZABcITyyHlt81kv
+                  docType: job
+                  runtimeId: 22bf8cd5-0fea-410f-aa41-8022c781560c
+                  payload: "[{\"id\":\"ac379195-32cf-5198-8e7b-38fe21120309\",\"name\":\"API Gateway Transaction data service\",\"tags\":[],\"version\":\"v1.0.1\",\"versionSetId\":\"versionSetId\",\"type\":\"SOAP\",\"status\":\"INACTIVE\",\"attributes\":{},\"policiesCount\":5}]"
+                  assetType: API
+                  operation: UPDATE
+                  jobStatus: PENDING
+                  jobItemStatusList: null
+                  createdTime: 0
+                  processStartTime: 0
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights retrieve the jod details.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+components:
+  schemas:
+    Job:
+      type: object
+      properties:
+        jobId:
+          type: string
+          description: ID of the created job.
+          example: 41b-L5ABmqfHasabBhHq
+        runtimeId:
+          type: string
+          description: UUID of the runtime.
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        payload:
+          type: string
+          description: Bulk API data.
+          example: "[{\"id\":\"ac379195-32cf-5198-8e7b-38fe21120309\",\"name\":\"API Gateway Transaction data service\",\"tags\":[],\"version\":\"v1.0.1\",\"versionSetId\":\"versionSetId\",\"type\":\"SOAP\",\"status\":\"INACTIVE\",\"attributes\":{},\"policiesCount\":5}]"
+        assetType:
+          type: string
+          description: The asset type for Bulk API.
+          enum: 
+            - API
+            - APPLICATION
+          example: API
+        operation:
+          type: string
+          description: The operation done for Bulk API.
+          enum: 
+            - CREATE
+            - UPDATE
+            - DELETE
+          example: CREATE
+        jobStatus:
+          type: string
+          description: The jobStatus of Bulk API.
+          enum: 
+            - PENDING
+            - PROCESSING
+            - COMPLETED
+          example: PENDING
+        created:
+          type: number
+          description: The time the asset was created.
+          example: 1665653646000
+        processStartTime:
+          type: number
+          description: The start time of the Bulk Operation.
+          example: 1665653646000
+        processEndTime:
+          type: number
+          description: The completion time of the Bulk Operation.
+          example: 1665653649000
+        jobItemStatusList:
+          type: array
+          items:
+            $ref: '#/components/schemas/jobItemStatusList'
+    jobItemStatusList:
+        type: object
+        properties:
+         assetId:
+          type: string
+          description: UUID of the asset.
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+         errorMessage:
+           type: string
+           description: The error message encountered.
+         status:
+           type: string
+           description: Status of the job item.
+           enum:
+            - PASSED
+            - FAILED
+           example: PASSED
+    JobResponse:
+      type: object
+      properties:
+        jobId:
+          type: string
+          description: ID of the created job.
+          example: 41b-L5ABmqfHasabBhHq
+        jobUrl:
+          type: string
+          description: Job URL of the created job.
+          example: /api/assetcatalog/v1/jobs/svswgt-5198-8e7b-38fe21120309
+    APIDocument:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the API.
+          example: ea488aed-2588-4988-990d-8342d0bca78
+        name:
+          type: string
+          description: Name of the API.
+          minLength: 1
+          maxLength: 1024
+          pattern: "[\\\\()_+@\\!\\#$%^&{}\\-\\=,.~'`\\p{L}\\p{M}{0-9}\\s]{0,1024}"
+          example: PetStoreAPI
+        description:
+          type: string
+          description: Short description of the API.
+          minLength: 0
+          maxLength: 8191
+          example: Description for PetStoreAPI
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 8191
+          example: ["Dev"]
+        type:
+          type: string
+          description: Type of the API.
+          enum:
+            - REST
+            - SOAP
+            - ODATA
+            - WEBSOCKET
+            - GRAPHQL
+            - ASYNCAPI
+          example: REST
+        status:
+          type: string
+          description: API status in the runtime.
+          enum:
+            - ACTIVE
+            - INACTIVE
+          example: ACTIVE
+        version:
+          type: string
+          description: Version of the API.
+          example: v2.0
+        versionSetId:
+          type: string
+          description: Version set ID to group all versions of the same API.
+          example: efd55335-2133-1231-ddw21w2112
+        runtimeAPIId:
+          type: string
+          description: Reference ID of the API.
+          example: cbd88awd-2128-1282-923e-1f3231ddca78
+        relativeWebUrl:
+          type: string
+          description: The API URL path after the host name.
+          example: If the API URL is "http://localhost:9072/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest", the relativeWebUrl for API configuration must be "/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest".
+        attributes:
+          type: object
+          description: Attributes of the API.
+          example:
+            documentation_url: "https://example-api-docs.com"
+            description: "Example API"
+            supported_formats: "[\"JSON\"]"
+        policiesCount :
+          type : integer
+          example : 3
+    ErrorMessage:
+      description: Common Error Response across all APIs
+      required: [ "errorDetails" ]
+      type: object
+      properties:
+        errorDetails:
+          type: array
+          items:
+            type: string
+          example: This response indicates that the server encountered an error.
+  responses:
+    internal_server_error:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+          example:
+            errorDetails:
+              - This response indicates that the server encountered an error.
+    4XX_bad_request_error:
+      description: This status code indicates that the request body or parameters are bad.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+          example:
+            errorDetails:
+              - "Invalid input field id"
+  securitySchemes:
+    basic_authentication:
+      type: http
+      description: This is the Basic Authentication mechanism where the credentials are sent in a Base64 encoded format of the form <username>:<password> in the Authorization header.
+      scheme: basic
+security:
+  - basic_authentication: []

@@ -1,0 +1,38 @@
+[
+  {
+    "id": 101, "name": "PIX Payments API", "basePath": "/pix",
+    "description": "Pagamentos instantâneos via PIX: cobrança, QR Code dinâmico e confirmação em tempo real",
+    "version": "1.0", "policies": 4,
+    "rps": 8, "errorRate": 0.02, "backendMs": 60
+  },
+  {
+    "id": 102, "name": "Card Authorization API", "basePath": "/cards",
+    "description": "Autorização e captura de pagamentos com cartão de crédito e débito",
+    "version": "1.0", "policies": 5,
+    "rps": 7, "errorRate": 0.04, "backendMs": 150
+  },
+  {
+    "id": 103, "name": "Boleto Billing API", "basePath": "/boleto",
+    "description": "Emissão, registro e baixa de boletos bancários",
+    "version": "1.0", "policies": 3,
+    "rps": 3, "errorRate": 0.03, "backendMs": 180
+  },
+  {
+    "id": 104, "name": "Refund & Chargeback API", "basePath": "/refunds",
+    "description": "Estornos, cancelamentos e gestão de disputas (chargeback)",
+    "version": "1.0", "policies": 3,
+    "rps": 2, "errorRate": 0.05, "backendMs": 210
+  },
+  {
+    "id": 105, "name": "Payment Tokenization API", "basePath": "/tokens",
+    "description": "Tokenização segura de cartões e meios de pagamento (PCI-DSS)",
+    "version": "1.0", "policies": 6,
+    "rps": 5, "errorRate": 0.01, "backendMs": 45
+  },
+  {
+    "id": 106, "name": "Settlement & Reconciliation API", "basePath": "/settlement",
+    "description": "Liquidação financeira, conciliação e extratos de recebíveis",
+    "version": "1.0", "policies": 2,
+    "rps": 1, "errorRate": 0.02, "backendMs": 320
+  }
+]

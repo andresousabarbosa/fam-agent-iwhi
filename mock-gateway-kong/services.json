@@ -1,0 +1,44 @@
+[
+  {
+    "name": "product-catalog-api",
+    "description": "Catálogo de produtos, departamentos, variações e preços",
+    "host": "product-catalog.internal", "port": 8080, "path": "/catalog",
+    "plugins": ["rate-limiting", "key-auth"],
+    "rps": 9, "errorRate": 0.02, "upstreamMs": 70
+  },
+  {
+    "name": "orders-checkout-api",
+    "description": "Gestão de carrinho de compras, checkout e criação de pedidos",
+    "host": "orders.internal", "port": 8080, "path": "/orders",
+    "plugins": ["rate-limiting", "oauth2", "cors"],
+    "rps": 6, "errorRate": 0.04, "upstreamMs": 140
+  },
+  {
+    "name": "payments-gateway-api",
+    "description": "Processamento de pagamentos (PIX, Cartão, Boleto e Carteiras Digitais)",
+    "host": "payments.internal", "port": 8443, "path": "/payments",
+    "plugins": ["rate-limiting", "oauth2", "ip-restriction", "request-validator"],
+    "rps": 5, "errorRate": 0.05, "upstreamMs": 190
+  },
+  {
+    "name": "inventory-stock-api",
+    "description": "Consulta de estoque em tempo real e reserva de itens",
+    "host": "inventory.internal", "port": 8080, "path": "/inventory",
+    "plugins": ["key-auth"],
+    "rps": 7, "errorRate": 0.01, "upstreamMs": 55
+  },
+  {
+    "name": "shipping-tracking-api",
+    "description": "Cálculo de frete, prazo de entrega e rastreamento de encomendas",
+    "host": "shipping.internal", "port": 8080, "path": "/shipping",
+    "plugins": ["rate-limiting", "response-transformer"],
+    "rps": 4, "errorRate": 0.03, "upstreamMs": 110
+  },
+  {
+    "name": "customer-loyalty-api",
+    "description": "Gestão de contas de clientes, autenticação OAuth2 e cashback",
+    "host": "customers.internal", "port": 8080, "path": "/customers",
+    "plugins": ["oauth2", "cors"],
+    "rps": 3, "errorRate": 0.02, "upstreamMs": 90
+  }
+]

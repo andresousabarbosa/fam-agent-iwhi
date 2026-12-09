@@ -1,0 +1,26 @@
+.bob/
+.claude/
+
+# Variáveis de ambiente com credenciais. Versione só os *.example.
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+
+# Chaves, certificados e keystores
+.certs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+
+# Dependências e saídas de build
+node_modules/
+dist/
+target/
+
+# Sistema
+.DS_Store

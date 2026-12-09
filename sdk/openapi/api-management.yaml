@@ -1,0 +1,632 @@
+#
+# Copyright IBM Corp. 2024, 2025
+#
+openapi: '3.0.2'
+info:
+  title: API Control Plane APIs Management Service
+  version: '1.0.0'
+  description : API Control Plane allows you to view the APIs, view multiple versions of an API as a separate API, and view the API specification file. API Control Plane exposes REST APIs to help you create, read, update, and delete (CRUD) APIs.
+servers:
+  - url: "{protocol}://{hostname}:{port}/api/assetcatalog/v1"
+    description: This is the endpoint where the Asset-catalog API is accessible from the server.
+    variables:
+      protocol:
+        default: https
+        enum:
+          - http
+          - https
+        description: The protocol supported by the server - HTTP or HTTPS. Default is HTTPS.
+      hostname:
+        default: localhost
+        description: The domain name of the server where the API is hosted. The hostname must be resolvable by the DNS lookup.
+      port:
+        default: "443"
+        description: The port number where the REST API is running on the server. The default port for HTTPS is 443 and HTTP is 80 but it can also be any valid port.
+paths:
+  /apis:
+    get:
+      description: This method retrieves all the APIs in API Control Plane.
+      parameters:
+        - name: page
+          in: query
+          description: Page number of the APIs list. A successful GET call returns the default page number, that is 1, and any invalid value, such as ["five," -345], is ignored.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: size
+          in: query
+          description: Number of APIs in a page. By default, if the pagination value is passed as 0, the maximum number of objects returned is 20. This property can be customized with service.maximum.assets=20 in the application.properties file. A successful GET call returns the default page number, that is 20, and any invalid value, such as ["five," -345], is ignored.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: sort
+          in: query
+          description: List of property and the order to sort. Property and order are given in the format "property,order". The supported values for order are "ASC", "asc", "DESC", and "desc". "ASC" or "asc" is used for ascending order and "DESC" or "desc" is used for descending order. LastModified and created values are used for sorting date fields.
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: This status code indicates the successful retrieval of a list of available APIs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/APILandscape'
+              example:
+                - id: ea488aed-2588-4988-990d-8342d0bca78
+                  name: Ola for runtime3
+                  created: 1727770964635
+                  lastModified: 1727770964635
+                  type: REST
+                  versionSetId: bc9486aed-5738-4988
+                  owner:
+                    name: John
+                    id: 200ceb26-807d-3bf9-9fd6-f4f0d1ca54d4
+                    type: USER
+                  apiDeployments:
+                    - name: PetStoreAPI
+                      description: Description for PetStoreAPI
+                      tags:
+                        - Dev
+                      lastModified: 1665653907000
+                      runtimeId: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+                      runtimeName: ' runtime 1'
+                      region: eu
+                      status: ACTIVE
+                      version: v2.0
+                      policiesCount : 3
+                      relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+                  apiDifferencesCount: 0
+                  isBaseAPI: true
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to retrieve the API list.
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+
+  /runtimes/{runtimeId}/apis:
+    get:
+      description: This method retrieves all the APIs in the specified runtime.
+      parameters:
+        - name: runtimeId
+          in: path
+          description: Runtime UUID.
+          required: true
+          schema:
+            type: string
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        - name: page
+          in: query
+          description: Page number of the APIs list. A successful GET call returns the default page number, that is 1, and any invalid value, such as ["five," -345], is ignored.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: size
+          in: query
+          description: Number of APIs in a page. By default, if the pagination value is passed as 0, the maximum number of objects returned is 20. This property can be customized with service.maximum.assets=20 in the application.properties file. A successful GET call returns the default page number, that is 20, and any invalid value, such as ["five," -345], is ignored.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: sort
+          in: query
+          description: List of properties with the sort order. Property and order are given in the format "property,order".  The supported values for order are "ASC", "asc", "DESC" and "desc". "ASC" or "asc" is used for ascending order and "DESC" or "desc" is used for descending order.
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: This status code indicates the successful retrieval of APIs for the specified runtime.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/APIDocument'
+              example:
+                - id: ea488aed-2588-4988-990d-8342d0bca78
+                  name: PetStoreAPI
+                  description: Description for PetStoreAPI
+                  tags:
+                    - Dev
+                  version: v2.0
+                  versionSetId: bc9486aed-5738-4988
+                  type: REST
+                  status: ACTIVE
+                  policiesCount : 3
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to retrieve the API list for the specified runtime.
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+    post:
+      description: This method creates an API in the specified runtime.
+      parameters:
+        - name: runtimeId
+          in: path
+          description: Runtime UUID.
+          required: true
+          schema:
+            type: string
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+      requestBody:
+        description: The APIDocument resource model.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIDocument'
+            example:
+              name: PetStoreAPI
+              description: Description for PetStoreAPI
+              id: ea488aed-2588-4988-990d-8342d0bca78
+              type: REST
+              version: v2.0
+              versionSetId: bc9486aed-5738-4988
+              status: ACTIVE
+              tags:
+                - Dev
+              policiesCount : 3
+              relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+      responses:
+        '201':
+          description: This status code indicates the successful creation of an API.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API'
+              example:
+                id: 5743beab-51c4-4b49-910f-282067db563d
+                created: 1665653646000
+                lastModified: 1665653646000
+                apiId: ea488aed-2588-4988-990d-8342d0bca78
+                runtimeId: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+                owner:
+                  name: John
+                  id: 200ceb26-807d-3bf9-9fd6-f4f0d1ca54d4
+                  type: USER
+                apiDocument:
+                  id: ea488aed-2588-4988-990d-8342d0bca78
+                  name: PetStoreAPI
+                  description: Description for PetStoreAPI
+                  tags:
+                    - Dev
+                  version: v2.0
+                  versionSetId: bc9486aed-5738-4988
+                  type: REST
+                  status: ACTIVE
+                  policiesCount : 3
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to create an API.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '409':
+          $ref: '#/components/responses/4X9_conflict_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+  /runtimes/{runtimeId}/apis/{apiId}:
+    get:
+      description: This method retrieves a specific API in the specified runtime.
+      parameters:
+        - name: runtimeId
+          in: path
+          description: Runtime UUID.
+          required: true
+          schema:
+            type: string
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        - name: apiId
+          in: path
+          description: Unique identifier for the API.
+          required: true
+          schema:
+            type: string
+          example: ea488aed-2588-4988-990d-8342d0bca78
+      responses:
+        '200':
+          description: This status code indicates the successful retrieval of the API from the specified runtime.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API'
+              example:
+                id: 5743beab-51c4-4b49-910f-282067db563d
+                created: 1665653646000
+                lastModified: 1665653907000
+                apiId: ea488aed-2588-4988-990d-8342d0bca78
+                runtimeId: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+                owner:
+                  name: John
+                  id: 200ceb26-807d-3bf9-9fd6-f4f0d1ca54d4
+                  type: USER
+                apiDocument:
+                  id: ea488aed-2588-4988-990d-8342d0bca78
+                  name: PetStoreAPI
+                  description: Description for PetStoreAPI
+                  tags:
+                    - Dev
+                  version: v2.0
+                  versionSetId: bc9486aed-5738-4988
+                  type: REST
+                  status: ACTIVE
+                  policiesCount : 3
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to view the API.
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+    put:
+      description: This method updates a specific API in the specified runtime.
+      parameters:
+        - name: runtimeId
+          in: path
+          description: Runtime UUID.
+          required: true
+          schema:
+            type: string
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        - name: apiId
+          in: path
+          description: Unique identifier for the API.
+          required: true
+          schema:
+            type: string
+          example: ea488aed-2588-4988-990d-8342d0bca78
+      requestBody:
+        description: The APIDocument resource model.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIDocument'
+            example:
+              name: PetStoreAPI
+              description: Description for PetStoreAPI
+              id: ea488aed-2588-4988-990d-8342d0bca78
+              type: REST
+              version: v2.0
+              versionSetId: bc9486aed-5738-4988
+              status: ACTIVE
+              tags:
+                - Dev
+              policiesCount : 3
+              relativeWebUrl : "/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1"
+      responses:
+        '200':
+          description: This status code indicates the successful updation of an API in the specified runtime.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API'
+              example:
+                id: 5743beab-51c4-4b49-910f-282067db563d
+                created: 1665653646000
+                lastModified: 1665653907000
+                apiId: ea488aed-2588-4988-990d-8342d0bca78
+                runtimeId: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+                owner:
+                  name: John
+                  id: 200ceb26-807d-3bf9-9fd6-f4f0d1ca54d4
+                  type: USER
+                apiDocument:
+                  id: ea488aed-2588-4988-990d-8342d0bca78
+                  name: PetStoreAPI
+                  description: Description for PetStoreAPI
+                  tags:
+                    - Dev
+                  version: v2.0
+                  versionSetId: bc9486aed-5738-4988
+                  type: REST
+                  status: ACTIVE
+                  policiesCount : 3
+                  relativeWebUrl: '/apigateway/main/apis/{runtimeAPIId}/resources?api={runtimeAPIId}&region=us-east-1'
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to update an API.
+        '400':
+          $ref: '#/components/responses/4XX_bad_request_error'
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+    delete:
+      description: This method deletes a specific API in the specified runtime.
+      parameters:
+        - name: runtimeId
+          in: path
+          description: Runtime UUID.
+          required: true
+          schema:
+            type: string
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        - name: apiId
+          in: path
+          description: Unique identifier for the API.
+          required: true
+          schema:
+            type: string
+          example: ea488aed-2588-4988-990d-8342d0bca78
+      responses:
+        '200':
+          description: This status code indicates the successful deletion of an API in the specified runtime.
+        '401':
+          description: This status code indicates that either the user did not provide any user credentials or the user does not have access rights to delete an API.
+        '500':
+          $ref: '#/components/responses/internal_server_error'
+components:
+  schemas:
+    API:
+      type: object
+      properties:
+        id:
+          type: string
+          description: UUID of the object generated by the system.
+          example: 5743beab-51c4-4b49-910f-282067db563d
+        created:
+          type: number
+          description: The time the asset was created.
+          example: 1665653646000
+        lastModified:
+          type: number
+          description: The time the asset was last modified.
+          example: 1665653646000
+        apiId:
+          type: string
+          description: Unique identifier for the API.
+          example: ea488aed-2588-4988-990d-8342d0bca78
+        runtimeId:
+          type: string
+          description: UUID of the runtime.
+          example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+        owner:
+          $ref : '#/components/schemas/Owner'
+        apiDocument:
+          $ref : '#/components/schemas/APIDocument'
+    APIDocument:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the API.
+          example: ea488aed-2588-4988-990d-8342d0bca78
+        name:
+          type: string
+          description: Name of the API.
+          minLength: 1
+          maxLength: 1024
+          pattern: "[\\\\()_+@\\!\\#$%^&{}\\-\\=,.~'`\\p{L}\\p{M}{0-9}\\s]{0,1024}"
+          example: PetStoreAPI
+        description:
+          type: string
+          description: Short description of the API.
+          minLength: 0
+          maxLength: 8191
+          example: Description for PetStoreAPI
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 8191
+          example: ["Dev"]
+        type:
+          type: string
+          description: Type of the API.
+          enum:
+            - REST
+            - SOAP
+            - ODATA
+            - WEBSOCKET
+            - GRAPHQL
+            - ASYNCAPI
+          example: REST
+        status:
+          type: string
+          description: API status in the runtime.
+          enum:
+            - ACTIVE
+            - INACTIVE
+          example: ACTIVE
+        version:
+          type: string
+          description: Version of the API.
+          example: v2.0
+        versionSetId:
+          type: string
+          description: Version set ID to group all versions of the same API.
+          example: efd55335-2133-1231-ddw21w2112
+        runtimeAPIId:
+          type: string
+          description: Reference ID of the API.
+          example: cbd88awd-2128-1282-923e-1f3231ddca78
+        relativeWebUrl:
+          type: string
+          description: The API URL path after the host name.
+          example: If the API URL is "http://localhost:9072/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest", the relativeWebUrl for API configuration must be "/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest".
+        attributes:
+          type: object
+          description: Attributes of the API.
+          example:
+            documentation_url: "https://example-api-docs.com"
+            description: "Example API"
+            supported_formats: "[\"JSON\"]"
+        policiesCount :
+          type : integer
+          example : 3
+    Owner:
+      description: Owner information.
+      type: object
+      readOnly: true
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: Name of the owner.
+          example: John
+        id:
+          type: string
+          description: Id of the owner.
+          example: 200ceb26-807d-3bf9-9fd6-f4f0d1ca54d4
+        type:
+          type: string
+          description: Type of the owner.
+          example: USER
+    APILandscape:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the API.
+          example: ea488aed-2588-4988-990d-8342d0bca78
+        name:
+          type: string
+          description: Name of the API.
+          example: PetStoreAPI
+        type:
+          type: string
+          description: Type of the API.
+          example: REST
+          enum:
+            - REST
+            - SOAP
+            - ODATA
+            - WEBSOCKET
+            - GRAPHQL
+            - ASYNCAPI
+        versionSetId:
+          type: string
+          description: Version set Id to group all versions of the same API.
+          example: efd55335-2133-1231-ddw21w2112
+        owner:
+          $ref : '#/components/schemas/Owner'
+        apiDeployments :
+          $ref : '#/components/schemas/APIDeployment'
+        apiDifferencesCount :
+          type: integer
+          description: The difference count when comparing APIs across various runtimes. For instance, the DifferencesCount is 1 when an API that is available in three runtimes is compared, assuming that the API Name changes in each of the three runtimes.
+          example: 20
+    APIDeployment :
+      type: array
+      items:
+        type: object
+        properties:
+          runtimeId:
+            type: string
+            description: UUID of the runtime.
+            example: d3841d21-ef31-4b95-a82a-ed08f10a20e5
+          runtimeName:
+            type: string
+            description: Name of the runtime.
+            example: runtime 1
+          region:
+            type: string
+            description: Region of the runtime.
+            example: eu
+          status:
+            type: string
+            description: API status in the runtime.
+            example: ACTIVE
+          version:
+            type: string
+            description: Display version of the API in the runtime.
+            example: v2.0
+          runtimeAPIId:
+            type: string
+            description: Reference ID of the API.
+            example: cbd88awd-2128-1282-923e-123231ddca78
+          lastModified:
+            type: number
+            description: Last updated date of the API.
+            example: 1665653907000
+          name:
+            type: string
+            description: Name of the API.
+            minLength: 1
+            maxLength: 1024
+            example: PetStoreAPI
+          description:
+            type: string
+            description: Short description of the API.
+            minLength: 0
+            maxLength: 8191
+            example: PetStoreAPI
+          tags:
+            type: array
+            items:
+              type: string
+            example: ["Dev"]
+          relativeWebUrl:
+            type: string
+            description: The API URL path after the host name.
+            example: If the API URL is "http://localhost:9072/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest", the relativeWebUrl for API configuration must be "/apigatewayui/#/api/REST:f8ab9f-bf0b79cee3ed/viewrest".
+          publishInfo:
+            type: array
+            description: Applicable only for WebMethods gateway.
+            items:
+              type: string
+              enum:
+                - WEBMETHODS_PORTAL
+                - SERVICE_REGISTRY
+                - INTEGRATION_SERVER
+            example: ["WEBMETHODS_PORTAL","SERVICE_REGISTRY","INTEGRATION_SERVER"]
+          apiPublishInfo:
+            type: object
+            description: Applicable only for WebMethods gateway.
+            example:
+              WEBMETHODS_GATEWAY: [{
+                "runtimeSubType":"WEBMETHODS_PORTAL",
+                "runtimeAssociationIDs":["b3af4f8d-a7e8-4f42-af2c-f59a59cdf614"]
+              }]
+          policiesCount :
+            type : integer
+            example : 3
+    ErrorMessage:
+      description: Common Error Response across all APIs
+      required: [ "errorDetails" ]
+      type: object
+      properties:
+        errorDetails:
+          type: array
+          items:
+            type: string
+          example: This response indicates that the server encountered an error.
+  responses:
+    internal_server_error:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+          example:
+            errorDetails:
+              - This response indicates that the server encountered an error.
+    4XX_bad_request_error:
+      description: This status code indicates that the request body is bad.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+          example:
+            errorDetails:
+              - "apiType: API Type is mandatory."
+    4X9_conflict_request_error:
+      description: This status code indicates that the request cannot be executed as there is a conflict with the existing resource with the requested resource.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorMessage"
+          example:
+            errorDetails:
+              - "API with Id ac379195-32cf-5198-8e7b-38fe21120309 already exist for Runtime with Id 5c9cbee5-a52b-4c66-a6b3-bda915ededa8."
+  securitySchemes:
+    basic_authentication:
+      type: http
+      description: This is the Basic Authentication mechanism where the credentials are sent in a Base64 encoded format of the form <username>:<password> in the Authorization header.
+      scheme: basic
+security:
+  - basic_authentication: []
