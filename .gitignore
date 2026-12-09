@@ -7,6 +7,8 @@
 *.env
 !.env.example
 !*.env.example
+#Execucao do Python local
+__pycache__
 
 # Chaves, certificados e keystores
 .certs/
